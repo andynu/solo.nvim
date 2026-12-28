@@ -30,8 +30,12 @@ There are no other dependencies.
 [vim-plug](https://github.com/junegunn/vim-plug):
 
 ```lua
+local Plug = vim.fn['plug#']
+vim.call('plug#begin')
 Plug('andynu/solo.nvim')
-vim.keymap.set('n', '<leader>z', '<cmd>Solo<CR>') -- after plug#end
+vim.call('plug#end')
+
+vim.keymap.set('n', '<leader>z', '<cmd>Solo<CR>')
 ```
 
 No key is mapped unless you map one.
