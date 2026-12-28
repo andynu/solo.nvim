@@ -25,44 +25,35 @@ function M.show_buffer(win, buf)
   set(win, own)
 end
 
----@return fun() restore
-function M.buffer(buf)
-  local undo = {}
-  if vim.diagnostic.is_enabled({ bufnr = buf }) then
-    vim.diagnostic.enable(false, { bufnr = buf })
-    undo[#undo + 1] = function() vim.diagnostic.enable(true, { bufnr = buf }) end
-  end
-  if vim.lsp.inlay_hint.is_enabled({ bufnr = buf }) then
-    vim.lsp.inlay_hint.enable(false, { bufnr = buf })
-    undo[#undo + 1] = function() vim.lsp.inlay_hint.enable(true, { bufnr = buf }) end
-  end
-  return function()
-    if not vim.api.nvim_buf_is_valid(buf) then return end
-    for _, fn in ipairs(undo) do fn() end
+-- Each restore is its own entry, so one that fails cannot stop another, and goes
+-- on the list before the change it reverses.
+function M.buffer(buf, undo)
+  for _, feature in ipairs({ vim.diagnostic, vim.lsp.inlay_hint }) do
+    if feature.is_enabled({ bufnr = buf }) then
+      undo[#undo + 1] = function()
+        if vim.api.nvim_buf_is_valid(buf) then feature.enable(true, { bufnr = buf }) end
+      end
+      feature.enable(false, { bufnr = buf })
+    end
   end
 end
 
----@return fun() restore
-function M.editor()
-  local undo = {}
+function M.editor(undo)
   local ruler, showcmd = vim.o.ruler, vim.o.showcmd
+  undo[#undo + 1] = function() vim.o.ruler, vim.o.showcmd = ruler, showcmd end
   vim.o.ruler, vim.o.showcmd = false, false
-  undo[1] = function() vim.o.ruler, vim.o.showcmd = ruler, showcmd end
 
   -- ALE repeats the lint message for the cursor line on the command line.
   local echo = vim.g.ale_echo_cursor
   if echo ~= nil then
-    vim.g.ale_echo_cursor = 0
     undo[#undo + 1] = function() vim.g.ale_echo_cursor = echo end
+    vim.g.ale_echo_cursor = 0
   end
 
   local illuminate = package.loaded['illuminate']
   if illuminate and not illuminate.is_paused() then
-    illuminate.pause()
     undo[#undo + 1] = illuminate.resume
-  end
-  return function()
-    for _, fn in ipairs(undo) do fn() end
+    illuminate.pause()
   end
 end
 
