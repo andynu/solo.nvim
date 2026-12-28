@@ -1,0 +1,48 @@
+*solo.txt*  Read one function at a time
+
+                                                                    *solo.nvim*
+`:Solo` shows the current buffer in a centered, full-screen window, dims
+everything outside the function under the cursor, and hides signs, line
+numbers, diagnostics and the statusline. Your window layout is not changed.
+
+==============================================================================
+COMMANDS                                                       *solo-commands*
+
+                                                                        *:Solo*
+:Solo                   Open the view, or close it if it is open. `:q` and
+                        moving to an ordinary window close it as well.
+
+==============================================================================
+BEHAVIOR                                                       *solo-behavior*
+
+Functions are found with |treesitter|, so the filetype needs a parser. Without
+one the view opens with nothing dimmed.
+
+- Doc comments, decorators and attributes directly above a function belong to
+  it.
+- Test blocks count as functions: `test "..." do`, `it(...)`, hooks, and rake
+  tasks.
+- A callback belongs to the function it is written in.
+- Between two functions, the last one stays lit.
+- Moving more than one line into another function centers it.
+
+==============================================================================
+CONFIGURATION                                                     *solo-setup*
+
+Calling setup() is optional. These are the defaults: >lua
+
+    require('solo').setup({
+      width = 100, -- columns for the code
+      dim = 0.35,  -- visibility of the rest of the file, 0 to 1
+      rex = true,  -- also zoom the Rex pane, when running inside Rex
+    })
+<
+No key is mapped by default: >lua
+
+    vim.keymap.set('n', '<leader>z', '<cmd>Solo<CR>')
+<
+                                                               *hl-SoloDim*
+SoloDim                 Dimmed text. Computed from |hl-Normal| each time the
+                        view opens.
+
+ vim:tw=78:ts=8:ft=help:norl:
