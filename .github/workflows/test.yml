@@ -1,0 +1,43 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        neovim: [v0.11.7, v0.12.7, v0.13.0]
+    env:
+      TREE_SITTER: v0.27.3
+      NVIM_TREESITTER: f8bbc31
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Neovim and the tree-sitter CLI
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools/bin"
+          cd "$RUNNER_TEMP/tools"
+          curl -fsSL "https://github.com/neovim/neovim/releases/download/${{ matrix.neovim }}/nvim-linux-x86_64.tar.gz" | tar xz
+          curl -fsSL "https://github.com/tree-sitter/tree-sitter/releases/download/$TREE_SITTER/tree-sitter-linux-x64.gz" | gunzip > bin/tree-sitter
+          chmod +x bin/tree-sitter
+          echo "$PWD/bin" >> "$GITHUB_PATH"
+          echo "$PWD/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Install parsers
+        run: |
+          git clone --quiet --filter=blob:none https://github.com/nvim-treesitter/nvim-treesitter "$RUNNER_TEMP/nvim-treesitter"
+          git -C "$RUNNER_TEMP/nvim-treesitter" checkout --quiet "$NVIM_TREESITTER"
+          nvim --headless -u NONE --cmd "set rtp^=$RUNNER_TEMP/nvim-treesitter" \
+            +"lua local ok = require('nvim-treesitter').install({ 'bash', 'go', 'html', 'java', 'javascript', 'perl', 'python', 'regex', 'ruby', 'rust', 'typescript' }):wait(600000); os.exit(ok and 0 or 1)"
+
+      - name: Test
+        run: nvim --headless -u NONE +'luafile tests/run.lua'
