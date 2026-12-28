@@ -58,7 +58,8 @@ end
 
 -- Comments and attributes that have the line to themselves.
 local function is_lead_line(buf, row)
-  local col = row >= 0 and indent_of(buf, row)
+  local col
+  if row >= 0 then col = indent_of(buf, row) end
   local node = col and vim.treesitter.get_node({ bufnr = buf, pos = { row, col } })
   while node do
     if node:type():find('comment') or node:type() == 'attribute_item' then return true end
@@ -86,10 +87,9 @@ local function enclosing(buf, row, col)
   end
 end
 
----@return integer? first, integer? last
-function M.find(buf, row, col)
-  local ok, parser = pcall(vim.treesitter.get_parser, buf, nil, { error = false })
-  if not ok or not parser then return end
+local function search(buf, row, col)
+  local parser = vim.treesitter.get_parser(buf, nil, { error = false })
+  if not parser then return end
   parser:parse({ row, row + 1 })
 
   local first, last = enclosing(buf, row, col)
@@ -109,6 +109,16 @@ function M.find(buf, row, col)
     first, last = enclosing(buf, below, indent)
     if first and first <= row then return first, last end
   end
+end
+
+---@return integer? first, integer? last
+function M.find(buf, row, col)
+  local ok, first, last = pcall(search, buf, row, col)
+  if not ok then
+    vim.notify_once('solo.nvim: treesitter: ' .. tostring(first), vim.log.levels.WARN)
+    return
+  end
+  return first, last
 end
 
 return M
