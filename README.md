@@ -45,7 +45,9 @@ No key is mapped unless you map one.
 - Named functions and methods in Ruby, JavaScript, TypeScript, Python, Lua, Go,
   Rust, Java, C, Perl and Bash.
 - Doc comments, decorators and attributes directly above belong to the function.
-- Test blocks count: `test "..." do`, `it(...)`, setup hooks, rake tasks.
+- Test blocks count: `test`, `it`, `specify`, `should`, `setup`, `teardown`,
+  `before`, `after`, `around`, `let`, `subject`, `task`, `beforeEach`,
+  `afterEach`, `beforeAll` and `afterAll`.
 - Callbacks don't. They belong to the function they are written in.
 
 Without a parser you get the full-screen view with nothing dimmed.
@@ -58,10 +60,13 @@ Without a parser you get the full-screen view with nothing dimmed.
 - Going to another file keeps the view open, and you land in that file when you
   close it.
 - Going to an ordinary window closes it. Your splits are never rearranged.
+- Long lines wrap and folds are opened while Solo is open.
+- A function taller than the screen starts at its top line, unless that would
+  put the cursor off screen.
 
-ALE's command-line messages, inlay hints and
-[vim-illuminate](https://github.com/RRethy/vim-illuminate) highlights are paused
-while it's open.
+ALE's command-line messages and inlay hints are paused while it's open.
+[vim-illuminate](https://github.com/RRethy/vim-illuminate) is paused too, if it
+is already loaded.
 
 ## Configuration
 
@@ -75,11 +80,19 @@ require('solo').setup({
 })
 ```
 
+The Rex option needs `REX_BLOCK` set and `rex` on your PATH. It leaves a pane
+that is already zoomed alone.
+
+Without `termguicolors` dimmed text is always dark gray and `dim` has no effect.
+
 See `:help solo.nvim` for the rest.
 
 ## Tests
 
     nvim --headless -u NONE +'luafile tests/run.lua'
+
+Do not run it with `-l`. Neovim 0.11 and 0.12 can crash on `:redraw` in that
+mode.
 
 They use the parsers installed under `stdpath('data')/site`, where
 nvim-treesitter puts them.

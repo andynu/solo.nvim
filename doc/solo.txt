@@ -20,11 +20,39 @@ one the view opens with nothing dimmed.
 
 - Doc comments, decorators and attributes directly above a function belong to
   it.
-- Test blocks count as functions: `test "..." do`, `it(...)`, hooks, and rake
-  tasks.
+- Test blocks count as functions: `test`, `it`, `specify`, `should`, `setup`,
+  `teardown`, `before`, `after`, `around`, `let`, `subject`, `task`,
+  `beforeEach`, `afterEach`, `beforeAll` and `afterAll`.
 - A callback belongs to the function it is written in.
 - Between two functions, the last one stays lit.
 - Moving more than one line into another function centers it.
+- A function taller than the screen starts at its top line, unless that would
+  put the cursor off screen.
+- Long lines wrap and folds are opened while the view is open.
+- Going to another file keeps the view open, and you land in that file when
+  you close it. Going to an ordinary window closes it. Your splits are never
+  rearranged.
+
+ALE's command-line messages and inlay hints are paused while the view is open.
+vim-illuminate is paused too, if it is already loaded.
+
+==============================================================================
+API                                                                 *solo-api*
+
+require('solo').is_open()                                     *solo.is_open()*
+                        True while the view is open.
+
+require('solo').range()                                         *solo.range()*
+                        1-based {first, last} of the lit lines, or nil.
+
+require('solo').toggle()                                       *solo.toggle()*
+                        Open the view, or close it if it is open.
+
+require('solo').open()                                           *solo.open()*
+                        Open the view.
+
+require('solo').close()                                         *solo.close()*
+                        Close the view.
 
 ==============================================================================
 CONFIGURATION                                                     *solo-setup*
@@ -37,6 +65,11 @@ Calling setup() is optional. These are the defaults: >lua
       rex = true,  -- also zoom the Rex pane, when running inside Rex
     })
 <
+The Rex option needs `REX_BLOCK` set and `rex` on your PATH. It leaves a pane
+that is already zoomed alone.
+
+Without `termguicolors` dimmed text is always dark gray and `dim` has no effect.
+
 No key is mapped by default: >lua
 
     vim.keymap.set('n', '<leader>z', '<cmd>Solo<CR>')
