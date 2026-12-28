@@ -1,9 +1,10 @@
--- Run with: nvim --headless -u NONE -l tests/run.lua
+-- Run with: nvim --headless -u NONE +'luafile tests/run.lua'
+-- Not with -l: Neovim 0.11 and 0.12 can crash on :redraw in that mode.
 local root = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h')
 vim.opt.rtp:prepend(root)
 vim.opt.rtp:append(vim.fn.stdpath('data') .. '/site') -- compiled parsers
 vim.o.columns, vim.o.lines = 140, 40
-vim.o.hidden = true
+vim.o.hidden, vim.o.swapfile = true, false
 vim.env.REX_BLOCK = nil
 vim.cmd('runtime plugin/solo.lua')
 
@@ -91,6 +92,10 @@ test('python: decorators included, nested function wins', function()
   eq({ 1, 6 }, find(b, 3, 4))
   eq({ 4, 5 }, find(b, 5, 8))
 end)
+test('typescript, c', function()
+  eq({ 2, 4 }, find(buf('typescript', 'class A {\n  h = (x: number) => {\n    return x\n  }\n}'), 3, 4), 'typescript')
+  eq({ 1, 3 }, find(buf('c', 'int a(void) {\n  return 1;\n}'), 2, 2), 'c')
+end)
 test('lua, go, rust, bash, java, perl', function()
   eq({ 1, 3 }, find(buf('lua', 'M.b = function()\n  x()\nend'), 2, 2), 'lua')
   eq({ 1, 3 }, find(buf('go', 'func (x T) b() {\n\tc()\n}'), 2, 1), 'go')
@@ -106,6 +111,10 @@ test('no parser: nil, and :Solo still opens', function()
   eq(true, require('solo').is_open())
 end)
 
+test(':Solo can be followed by another command', function()
+  buf('ruby', RUBY); at(5); vim.cmd('Solo | let g:after_solo = 1')
+  eq(true, require('solo').is_open()); eq(1, vim.g.after_solo)
+end)
 test('toggle hides splits under a full-screen float and leaves the layout alone', function()
   buf('ruby', RUBY); vim.cmd('vsplit | split')
   local before, parent = vim.fn.winlayout(), vim.api.nvim_get_current_win()
